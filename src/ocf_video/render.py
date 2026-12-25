@@ -320,7 +320,10 @@ def render_chunk(compiled: dict, start_frame: int, end_frame: int, path: Path) -
         command = [executable("ffmpeg"), "-hide_banner", "-nostdin", "-loglevel", "error", "-y",
                    "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{renderer.width}x{renderer.height}",
                    "-framerate", fps, "-i", "pipe:0", "-map", "0:v:0", "-an", "-frames:v", str(count),
-                   "-vf", "scale=out_color_matrix=bt709,format=yuv420p,setsar=1", "-c:v", "libx264",
+                   "-vf", "scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p,setsar=1,"
+                          "setparams=range=limited:color_primaries=bt709:color_trc=bt709:colorspace=bt709",
+                   "-c:v", "libx264",
+                   "-x264-params", "colorprim=bt709:transfer=bt709:colormatrix=bt709:fullrange=off",
                    "-preset", "veryfast", "-crf", "19", "-profile:v", "main", "-threads", "2",
                    "-g", str(max(1, round(float(renderer.fps) * 2))), "-bf", "0", "-pix_fmt", "yuv420p",
                    "-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709", "-color_range", "tv",

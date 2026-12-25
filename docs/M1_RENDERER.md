@@ -43,6 +43,12 @@ scene-relative sample-independent frame position.
 * `render_chunk(compiled, start_frame, end_frame, path)` streams a half-open
   frame range to installed FFmpeg as a single H.264 video-only MP4, `yuv420p`,
   BT.709 limited-range, SAR 1:1, no B frames, CRF 19, 2 encoding threads.
+  Raw RGB is explicitly full-range; the scale conversion sets limited-range
+  BT.709, a post-scale `setparams` filter stamps all four color properties,
+  and libx264 receives matching VUI parameters. This avoids a demonstrated
+  FFmpeg 8.0.1 Linux difference where output-level flags alone left
+  `color_primaries` and `color_transfer` absent. Missing or incorrect color
+  metadata is still rejected; no assumption from resolution or codec.
   Each chunk records the canonical compiled JSON hash and its start/end
   frame numbers in a metadata receipt; composition rejects reordered, stale,
   missing, duplicated, or foreign chunks. The ledger separately checks each

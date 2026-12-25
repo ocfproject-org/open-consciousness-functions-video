@@ -65,6 +65,24 @@ class RendererTests(unittest.TestCase):
             expected = bytes((a*(256-w) + b*w + 128)//256 for a, b in zip(left, right))
             self.assertEqual(renderer._blend(left, right, w/256), expected)
 
+    def test_video_metadata_fails_closed_on_missing_colour_tags(self):
+        compiled = fixture()
+        stream = {"codec_type": "video", "codec_name": "h264", "width": 160, "height": 90,
+                  "pix_fmt": "yuv420p", "nb_frames": "30", "avg_frame_rate": "30/1",
+                  "color_space": "bt709", "color_primaries": "bt709", "color_transfer": "bt709",
+                  "color_range": "tv", "sample_aspect_ratio": "1:1", "duration_ts": 30,
+                  "time_base": "1/30", "start_time": "0"}
+        render._check_video({"streams": [stream]}, compiled, 30)
+        # FFmpeg 8.0.1 on hosted Linux omitted only primaries and transfer
+        # without explicit frame tags and encoder VUI. Do not accept either
+        # omission (or any other wrong measurement) as an equivalent.
+        for field in ("color_primaries", "color_transfer", "color_space", "color_range",
+                      "sample_aspect_ratio", "width", "height", "nb_frames", "avg_frame_rate"):
+            with self.subTest(field=field), self.assertRaisesRegex(MediaError, "expected.*got None"):
+                changed = dict(stream)
+                del changed[field]
+                render._check_video({"streams": [changed]}, compiled, 30)
+
     def test_caption_exact_timing_and_escape(self):
         with tempfile.TemporaryDirectory() as d:
             srt, vtt = Path(d)/"test.srt", Path(d)/"test.vtt"
