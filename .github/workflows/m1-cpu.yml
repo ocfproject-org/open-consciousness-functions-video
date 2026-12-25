@@ -67,7 +67,8 @@ jobs:
           python -m pip install --only-binary=:all: -r requirements-ci.txt
           python -m pip install --no-deps --no-build-isolation .
       - name: Provide only pinned optional cinematic CPU wheels
-        run: python -m pip install --only-binary=:all: --no-deps numpy==2.5.4 Pillow==13.0.0
+        run: |
+          python -m pip install --only-binary=:all: --no-deps numpy==2.5.4 Pillow==13.0.0
       - name: Require the actual optional profile on this runner
         run: |
           python -c "import json; from ocf_video.render import cinematic_support; report=cinematic_support(); print(json.dumps(report)); assert report['ready'], 'Optional cinematic quality capability must be available in this job'"
