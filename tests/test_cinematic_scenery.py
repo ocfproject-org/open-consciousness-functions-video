@@ -68,5 +68,20 @@ class CinematicTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256(slow.frame(287)).digest(),first[287])
         self.assertEqual(scenic_matte.cache_info().currsize,2)
 
+    @unittest.skipUnless(render.cinematic_support()['ready'], 'optional pinned CPU cinematic packages unavailable; baseline remains supported')
+    def test_actual_native_1080p_meadow_frame(self):
+        from PIL import Image
+        proof = compile_session(PROOF, PROOF_LOCALE)
+        self.assertEqual((proof['render']['width'], proof['render']['height']), (1920, 1080))
+        renderer = render.SceneRenderer(proof)
+        # Frame 204 is a fully settled meadow after the authored crossfade.
+        # This exercises the native 1080p renderer, not an enlarged 720p image.
+        frame = renderer.frame(204)
+        self.assertEqual(len(frame), 1920 * 1080 * 3)
+        image = Image.frombytes('RGB', (1920, 1080), frame)
+        crop = image.crop((300, 650, 1000, 1000))
+        self.assertGreater(len(crop.getcolors(700 * 350) or []), 1000)
+        self.assertEqual(hashlib.sha256(frame).digest(), hashlib.sha256(renderer.frame(204)).digest())
 
-if __name__=='__main__': unittest.main()
+
+if __name__ == '__main__': unittest.main()

@@ -105,9 +105,14 @@ Test source compatibility and actual optional deterministic frame evaluation:
 python -m pytest -q tests/test_cinematic_scenery.py
 ```
 
-The actual optional rendering test skips explicitly if the pinned packages are
-absent; strict schema/capability and original baseline still run. The local
-quality proof must be rendered and verified with the optional packages present.
+The optional rendering tests skip explicitly when pinned packages are absent
+in the standard six-job source matrix. The separate Ubuntu Python 3.12
+`cinematic-quality` hosted CPU job installs exactly the two pinned binary wheels
+into its disposable test environment, requires the actual optional capability,
+and requires all three focused tests to execute (zero skips), including a
+native 1080p meadow frame. No local installation, default dependency, GPU,
+model, or full-length media render is introduced. The local quality proof
+must still be rendered and verified with the optional packages present.
 No production release or asset publication follows this draft automatically.
 
 ## Local engineering proof receipt
