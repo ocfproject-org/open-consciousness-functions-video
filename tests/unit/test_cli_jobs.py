@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from ocf_video import cli
+from ocf_video import cli, render
 from test_jobs import FakeRenderer, compiled
 
 
@@ -31,6 +31,7 @@ def test_cli_compile_validate_storyboard_render_resume_inspect_verify(tmp_path, 
     session.write_text("synthetic session")
     locale.write_text("synthetic locale")
     renderer = FakeRenderer()
+    renderer.validate_render_style = render.validate_render_style
     def compile_session(s, l):
         assert s == session and l == locale
         return compiled()

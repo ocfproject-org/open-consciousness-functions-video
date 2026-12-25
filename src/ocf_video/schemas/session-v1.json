@@ -32,7 +32,8 @@
             }
           ]
         },
-        "seed": {"type": "integer", "minimum": 0, "maximum": 4294967295}
+        "seed": {"type": "integer", "minimum": 0, "maximum": 4294967295},
+        "style": {"enum": ["m1-simple-v1", "cinematic-matte-v1"]}
       }
     },
     "audio": {

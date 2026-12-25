@@ -10,6 +10,7 @@ from bisect import bisect_right
 from fractions import Fraction
 import hashlib
 import html
+import importlib.metadata
 import json
 import math
 import os
@@ -27,6 +28,33 @@ from .providers.ffmpeg import MediaError, atomic_output, executable, ffmpeg, pro
 FIXTURE_LEFT_HZ, FIXTURE_RIGHT_HZ = 431, 613
 FIXTURE_LEVEL = .025
 SAMPLE_RATE = 48_000
+
+
+CINEMATIC_STYLE = "cinematic-matte-v1"
+CINEMATIC_DEPS = {"numpy": "2.5.4", "Pillow": "13.0.0"}
+
+
+def cinematic_support() -> dict:
+    versions = {}
+    for name in CINEMATIC_DEPS:
+        try:
+            versions[name] = importlib.metadata.version(name)
+        except importlib.metadata.PackageNotFoundError:
+            versions[name] = None
+    return {"style": CINEMATIC_STYLE, "dependencies": versions,
+            "ready": sys.version_info >= (3, 12) and versions == CINEMATIC_DEPS}
+
+
+def validate_render_style(compiled: dict) -> str:
+    style = compiled["render"].get("style", "m1-simple-v1")
+    if style == CINEMATIC_STYLE:
+        if _dimensions(compiled) not in {(1280, 720), (1920, 1080)}:
+            raise MediaError("cinematic-matte-v1 requires native 1280x720 or 1920x1080")
+        if not cinematic_support()["ready"]:
+            raise MediaError("cinematic-matte-v1 requires existing Python 3.12+, NumPy 2.5.4 and Pillow 13.0.0; no automatic install or downgrade")
+    elif style != "m1-simple-v1":
+        raise MediaError("unsupported render style; no silent fallback")
+    return style
 
 
 def _fps(compiled: dict) -> Fraction:
@@ -215,6 +243,7 @@ class SceneRenderer:
     """Absolute-frame, deterministic original backgrounds; no accumulated clock."""
     def __init__(self, compiled: dict):
         self.compiled = compiled
+        self.style=validate_render_style(compiled)
         self.width, self.height = _dimensions(compiled)
         self.total, _, self.fps = _clock(compiled)
         self.scenes = compiled["scenes"]
@@ -227,6 +256,7 @@ class SceneRenderer:
         self.margin = max(4, self.width // 24)
         self.world_width = self.width + self.margin * 2
         self._worlds: dict[bool, bytes] = {}
+        self._previous_picture: tuple[int, bytes] | None = None
         size = self.width * self.height * 3
         self._even_mask = int.from_bytes((b"\xff\x00" * ((size + 1) // 2))[:size], "little")
         self._blend_round = self._even_mask // 255 * 128
@@ -241,12 +271,16 @@ class SceneRenderer:
         if component not in {"nature_journey", "environment_rest", "return_grounding"}:
             raise MediaError("unsupported M1 scenery component")
         forest = component == "nature_journey"
-        if forest not in self._worlds:
-            self._worlds[forest] = _landscape(self.world_width, self.height, self.seed, forest)
         ms = max(Fraction(0), Fraction(frame * 1000, 1) / self.fps - scene["start_ms"])
         ms = min(ms, scene["duration_ms"])
         state = _evaluate_state(layer, [e for e in scene["events"] if e["layer"] == layer["id"]],
                                 ms, self.seed, self.reduced_motion)
+        if self.style == CINEMATIC_STYLE:
+            from .cinematic import scenic_matte
+            matte = scenic_matte(self.width,self.height,self.seed,forest)
+            return matte.frame(float(state["camera_distance_m"]),float(state["motion_scale"]),float(ms)/1000)
+        if forest not in self._worlds:
+            self._worlds[forest] = _landscape(self.world_width, self.height, self.seed, forest)
         offset = self.margin
         # The registry's normalized, absolute-state component values determine
         # camera drift. Never use an accumulated time or introduce sudden cuts.
@@ -291,7 +325,9 @@ class SceneRenderer:
         if duration > 0 and local < duration:
             kind = transition.get("type")
             if current and kind in {"crossfade", "fade"}:
-                previous = self._scene_frame(current - 1, scene["start_frame"] - 1)
+                if self._previous_picture is None or self._previous_picture[0] != current:
+                    self._previous_picture = (current,self._scene_frame(current - 1, scene["start_frame"] - 1))
+                previous = self._previous_picture[1]
             elif not current and kind in {"fade", "crossfade"}:
                 # Begin from a nonblack muted teal still rather than flash.
                 previous = bytes((39, 70, 77)) * (self.width * self.height)
@@ -319,7 +355,7 @@ def render_chunk(compiled: dict, start_frame: int, end_frame: int, path: Path) -
         count = end_frame - start_frame
         command = [executable("ffmpeg"), "-hide_banner", "-nostdin", "-loglevel", "error", "-y",
                    "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{renderer.width}x{renderer.height}",
-                   "-framerate", fps, "-i", "pipe:0", "-map", "0:v:0", "-an", "-frames:v", str(count),
+                   "-framerate", fps, "-i", "pipe:0", "-filter_threads", "2", "-map", "0:v:0", "-an", "-frames:v", str(count),
                    "-vf", "scale=in_range=pc:out_range=tv:out_color_matrix=bt709,format=yuv420p,setsar=1,"
                           "setparams=range=limited:color_primaries=bt709:color_trc=bt709:colorspace=bt709",
                    "-c:v", "libx264",

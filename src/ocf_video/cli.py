@@ -55,6 +55,7 @@ def doctor() -> dict[str, Any]:
             "system": platform.system(), "machine": platform.machine(),
             "tools": tools, "packages": packages,
             "ready": all(tools.values()) and all(packages.values()) and sys.version_info >= (3, 11),
+            "optional_cinematic": _renderer().cinematic_support(),
             "offline": True, "gpu_required": False, "ai_models_required": False}
 
 
@@ -377,6 +378,7 @@ def main(argv: list[str] | None = None) -> int:
         ledger = JobLedger(args.state_dir, quota_bytes=args.max_job_gib * GIB,
                            state_quota_bytes=args.max_state_gib * GIB, min_free_bytes=args.disk_reserve_gib * GIB)
         if args.command == "render":
+            _renderer().validate_render_style(compiled)
             backend = backend_fingerprint()
             job_id = ledger.create(compiled, backend, _chunk_frames(compiled, args.chunk_seconds))
             print(f"Job {job_id}", file=sys.stderr, flush=True)
