@@ -431,16 +431,25 @@ def _check_video(info: dict, compiled: dict, frames: int) -> dict:
     if len(videos) != 1:
         raise MediaError("expected exactly one video stream")
     video = videos[0]
-    actual = video.get("nb_read_frames", video.get("nb_frames"))
-    if (video.get("codec_name") != "h264" or video.get("width") != width or video.get("height") != height
-            or video.get("pix_fmt") != "yuv420p" or actual is None or int(actual) != frames
-            or Fraction(video.get("avg_frame_rate", "0")) != fps
-            or video.get("color_space") != "bt709" or video.get("color_primaries") != "bt709"
-            or video.get("color_transfer") != "bt709" or video.get("color_range") != "tv"
-            or video.get("sample_aspect_ratio") != "1:1"):
-        raise MediaError("invalid dimensions, frame rate, format, or exact frame count")
-    if _stream_duration(video) != Fraction(frames) / fps or Fraction(video.get("start_time", "0")) != 0:
-        raise MediaError("video presentation duration or start does not match the compiled frame clock")
+    expected = {"codec_name": "h264", "width": width, "height": height,
+                "pix_fmt": "yuv420p", "frame_count": frames, "avg_frame_rate": fps,
+                "color_space": "bt709", "color_primaries": "bt709", "color_transfer": "bt709",
+                "color_range": "tv", "sample_aspect_ratio": "1:1"}
+    actual = {key: video.get(key) for key in expected}
+    actual["frame_count"] = video.get("nb_read_frames", video.get("nb_frames"))
+    for field, convert in (("frame_count", int), ("avg_frame_rate", Fraction)):
+        try:
+            actual[field] = convert(actual[field])
+        except (TypeError, ValueError, ZeroDivisionError):
+            pass  # missing or malformed metadata must fail closed
+    mismatches = [f"{key}: expected {value}, got {actual[key]}" for key, value in expected.items()
+                  if actual[key] != value]
+    if mismatches:
+        raise MediaError("invalid video metadata: " + "; ".join(mismatches))
+    duration, start = _stream_duration(video), Fraction(video.get("start_time", "0"))
+    if duration != Fraction(frames) / fps or start != 0:
+        raise MediaError(f"video presentation: expected duration {Fraction(frames) / fps}, start 0; "
+                         f"got duration {duration}, start {start}")
     return video
 
 
