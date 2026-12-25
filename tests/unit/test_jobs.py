@@ -5,12 +5,15 @@ import json
 import os
 import subprocess
 import sys
+import threading
 import time
 from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
+from ocf_video import jobs as jobs_module
 from ocf_video.cli import run_job, storyboard_html, verify_job
 from ocf_video.jobs import (BusyError, Cancelled, IntegrityError, JobLedger, LeaseLost,
                             LedgerError, QuotaError, TransientTaskError, atomic_write,
@@ -105,7 +108,7 @@ def test_create_idempotent_and_revision_bound(ledger):
 
 def test_real_restart_after_abrupt_process_exit(tmp_path):
     root = tmp_path / "state"
-    ledger = JobLedger(root, lease_seconds=.2, min_free_bytes=0)
+    ledger = JobLedger(root, min_free_bytes=0)
     job = create(ledger)
     first = admit_one(ledger, job)
     denied = ledger.claim(job)
@@ -124,7 +127,7 @@ os._exit(0)
     env["PYTHONPATH"] = str(Path(__file__).resolve().parents[2] / "src")
     subprocess.run([sys.executable, "-B", "-c", program, str(root), job], env=env, check=True, timeout=10)
     time.sleep(.25)
-    restarted = JobLedger(root, lease_seconds=2, min_free_bytes=0)
+    restarted = JobLedger(root, min_free_bytes=0)
     restarted.resume(job)
     next_lease = restarted.claim(job)
     assert next_lease.task.id == denied.task.id
@@ -139,18 +142,22 @@ os._exit(0)
     assert list(restarted.job_dir(job).glob("*.partial*"))  # orphan kept, not silently deleted
 
 
-def test_heartbeat_exclusivity_and_expired_token(tmp_path):
-    ledger = JobLedger(tmp_path / "state", lease_seconds=.25, min_free_bytes=0)
+def test_heartbeat_exclusivity_and_expired_token(tmp_path, monkeypatch):
+    # Exercise real SQLite transactions against a controlled wall clock, not
+    # a subsecond OS scheduling deadline on a loaded CI runner.
+    now = [100.]
+    monkeypatch.setattr(jobs_module, "time", SimpleNamespace(time=lambda: now[0]))
+    ledger = JobLedger(tmp_path / "state", lease_seconds=10, min_free_bytes=0)
     job = create(ledger)
     lease = ledger.claim(job)
-    time.sleep(.12)
+    now[0] = 106.
     assert ledger.heartbeat(lease)
-    time.sleep(.12)
+    now[0] = 112.
     with pytest.raises(BusyError):
         ledger.claim(job)
     with pytest.raises(BusyError):
         ledger.reconcile(job)
-    time.sleep(.22)
+    now[0] = 116.  # Expiration at the renewed deadline is inclusive.
     new = ledger.claim(job)
     assert new.task == lease.task
     assert new.token != lease.token
@@ -323,13 +330,31 @@ def test_caption_mismatch_cannot_pass_job_qa(ledger):
     assert not ledger.artifact_path(job, "manifest.json").exists()
 
 
-def test_worker_heartbeat_during_long_task_and_cancellation(tmp_path):
+def test_worker_heartbeat_during_long_task_and_cancellation(tmp_path, monkeypatch):
+    # Preserve the actual background thread and real DB heartbeat; control only
+    # ledger wall time, and wait for that thread to commit renewal before advancing
+    # past the original deadline. No dependence on a 300ms runner scheduling cap.
+    now = [100.]
+    monkeypatch.setattr(jobs_module, "time", SimpleNamespace(time=lambda: now[0]))
+    renewed = threading.Event()
     ledger = JobLedger(tmp_path / "state", lease_seconds=.3, min_free_bytes=0)
     job = create(ledger)
+    original_heartbeat = ledger.heartbeat
+
+    def observed_heartbeat(lease):
+        during_chunk = lease.task.kind == "chunk" and now[0] == 100.2
+        result = original_heartbeat(lease)
+        if during_chunk and threading.current_thread().name == "ocf-video-lease":
+            renewed.set()
+        return result
+
+    monkeypatch.setattr(ledger, "heartbeat", observed_heartbeat)
 
     class Interrupted(FakeRenderer):
         def render_chunk(self, payload, start, end, path):
-            time.sleep(.5)  # Beyond the initial lease; the heartbeat must hold it.
+            now[0] = 100.2
+            assert renewed.wait(10), "background heartbeat did not commit"
+            now[0] = 100.4  # Past the original 100.3, before renewed 100.5.
             with pytest.raises(BusyError):
                 ledger.claim(job)
             ledger.cancel(job)

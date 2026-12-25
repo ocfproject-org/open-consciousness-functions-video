@@ -150,6 +150,14 @@ subtests**. Original small synthetic CPU/FFmpeg restart/tamper tests were
 exercised in their temporary test directories. No new preview or GPU render
 was produced.
 
+Hosted Windows 3.11 exposed scheduler-sensitive inherited subsecond
+lease tests. Expiry and exclusivity now use a ledger-local controlled
+wall clock and the worker test synchronizes with the actual committed
+background heartbeat before advancing beyond the original lease. The
+real abrupt subprocess termination/restart test remains a real-time
+integration test; setup uses the production lease budget. No production
+lease, cancellation, recovery or exclusivity logic changed.
+
 The new Blender-tool guard is source-tested with mocked external dispatch:
 the identical-path replaced binary, changed reported build, modified
 auxiliary source, rejected internal symlink and prior job mismatch are
