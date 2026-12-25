@@ -114,7 +114,7 @@ def build_box(style='wood'):
         o=ball(f'placed symbolic object {i+1}',(-1.13+(i%4)*.75,-.54+(i//4)*.5,.68),(.135,.135,.135),tokenmat)
         tokens.append(o)
     moving=ball('moving symbolic object',(-2.5,-.6,2.05),(.18,.18,.18),tokenmat)
-    camera=stage((0,0,1.0),(4.6,-6.8,4.0),49)
+    camera=stage((0,0,1.65),(4.6,-6.8,4.0),38)
     return {'kind':'box','hinge':hinge,'tokens':tokens,'moving':moving,'camera':camera}
 
 
@@ -135,18 +135,18 @@ def build_energy(style='abstract',rebal=True):
     else:
         ball('optional center shape',(0,0,1.27),(.22,.22,.42),base)
     field=bpy.data.objects.new('field root',None); bpy.context.scene.collection.objects.link(field)
-    field.location=(0,0,1.27 if rebal else 1.28)
+    field.location=(0,0,1.30 if rebal else 1.28)
     if not rebal: field.location.y=-.48
     loops=[]; dots=[]
     for i in range(6 if rebal else 3):
-        az=math.tau*i/(6 if rebal else 3)
-        shape= (1.23,1.66) if rebal else (.54,.54)
+        az=math.pi*i/(6 if rebal else 3)
+        shape= (1.23,1.16) if rebal else (.54,.54)
         def xyz(t, a=az, sh=shape): return (sh[0]*math.cos(a)*math.cos(t),sh[0]*math.sin(a)*math.cos(t),sh[1]*math.sin(t))
         contour=line_loop(f'field contour {i}',[xyz(math.tau*j/128) for j in range(128)],.016 if rebal else .019,accent if i%2==0 else pale)
         contour.parent=field; loops.append((contour,xyz))
         if rebal:
             dot=ball('slow witness',(0,0,0),(.065,.065,.065),marker); dot.parent=field; dots.append(dot)
-    camera=stage((0,0,1.3),(4.6,-8.0,3.5),49)
+    camera=stage((0,0,1.3),(4.6,-8.0,3.5),44)
     return {'kind':'energy','rebal':rebal,'field':field,'loops':loops,'dots':dots,'camera':camera}
 
 
