@@ -1,0 +1,167 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ocfproject.org/schemas/visual/session-v1.json",
+  "title": "OCF visual session v1 (M1 procedural fixture subset)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "id", "title_key", "duration_ms", "default_locale", "render", "audio", "accessibility", "scenes"],
+  "properties": {
+    "schema_version": {"type": "integer", "const": 1},
+    "id": {"$ref": "#/$defs/id"},
+    "title_key": {"$ref": "#/$defs/textKey"},
+    "duration_ms": {"$ref": "#/$defs/duration"},
+    "default_locale": {"const": "en-US"},
+    "render": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["width", "height", "fps", "seed"],
+      "properties": {
+        "width": {"type": "integer", "minimum": 2, "maximum": 3840, "multipleOf": 2},
+        "height": {"type": "integer", "minimum": 2, "maximum": 2160, "multipleOf": 2},
+        "fps": {
+          "oneOf": [
+            {"type": "integer", "minimum": 1, "maximum": 60},
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["numerator", "denominator"],
+              "properties": {
+                "numerator": {"type": "integer", "minimum": 1, "maximum": 60000},
+                "denominator": {"type": "integer", "minimum": 1, "maximum": 1001}
+              }
+            }
+          ]
+        },
+        "seed": {"type": "integer", "minimum": 0, "maximum": 4294967295}
+      }
+    },
+    "audio": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["provider", "preset_ref", "sample_rate", "channels", "narration_voice"],
+      "properties": {
+        "provider": {"const": "fixture"},
+        "preset_ref": {"const": "stereo-test-tone"},
+        "sample_rate": {"type": "integer", "const": 48000},
+        "channels": {"type": "integer", "const": 2},
+        "narration_voice": {"const": "none"}
+      }
+    },
+    "accessibility": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "reduced_motion", "captions", "normal_breathing_override"],
+      "properties": {
+        "mode": {"enum": ["eyes_open", "hybrid", "audio_only"]},
+        "reduced_motion": {"type": "boolean"},
+        "captions": {"enum": ["optional", "on", "off"]},
+        "normal_breathing_override": {"const": true}
+      }
+    },
+    "scenes": {
+      "type": "array", "minItems": 1, "maxItems": 128,
+      "items": {"$ref": "#/$defs/scene"}
+    }
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,63}$(?![\\s\\S])"},
+    "textKey": {"type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}$(?![\\s\\S])"},
+    "locale": {"type": "string", "maxLength": 35, "pattern": "^[a-z]{2,3}(?:-[A-Z][a-z]{3})?(?:-[A-Z]{2}|-[0-9]{3})?(?:-[a-z0-9]{5,8}|-[0-9][a-z0-9]{3})*$(?![\\s\\S])"},
+    "offset": {"type": "integer", "minimum": 0, "maximum": 7200000},
+    "duration": {"type": "integer", "minimum": 1, "maximum": 7200000},
+    "scene": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "start_ms", "duration_ms", "background", "layers", "narration", "events", "transition"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "start_ms": {"$ref": "#/$defs/offset"},
+        "duration_ms": {"$ref": "#/$defs/duration"},
+        "background": {"enum": ["original-forest", "original-meadow"]},
+        "layers": {"type": "array", "minItems": 1, "maxItems": 32, "items": {"$ref": "#/$defs/layer"}},
+        "narration": {"type": "array", "maxItems": 256, "items": {"$ref": "#/$defs/narration"}},
+        "events": {"type": "array", "maxItems": 256, "items": {"$ref": "#/$defs/event"}},
+        "transition": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type", "duration_ms"],
+          "properties": {
+            "type": {"enum": ["none", "fade", "crossfade"]},
+            "duration_ms": {"$ref": "#/$defs/offset"}
+          }
+        }
+      }
+    },
+    "layer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "component", "parameters", "z_order", "quality_tier", "fallback"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "component": {"enum": ["nature_journey", "environment_rest", "return_grounding"]},
+        "parameters": {"type": "object"},
+        "z_order": {"type": "integer", "minimum": -32, "maximum": 32},
+        "quality_tier": {"enum": ["cpu-safe", "laptop-preview", "laptop-final", "mobile-low", "mobile-high", "static"]},
+        "fallback": {"enum": ["original-forest-still", "original-meadow-still"]}
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"component": {"const": "nature_journey"}}},
+          "then": {
+            "properties": {
+              "fallback": {"const": "original-forest-still"},
+              "parameters": {
+                "type": "object", "additionalProperties": false,
+                "required": ["camera_speed_mps", "path_id"],
+                "properties": {
+                  "camera_speed_mps": {"type": "number", "minimum": 0, "maximum": 0.5},
+                  "path_id": {"const": "forest-path"}
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {"properties": {"component": {"enum": ["environment_rest", "return_grounding"]}}},
+          "then": {
+            "properties": {
+              "fallback": {"const": "original-meadow-still"},
+              "parameters": {
+                "type": "object", "additionalProperties": false,
+                "required": ["motion_scale"],
+                "properties": {"motion_scale": {"type": "number", "minimum": 0, "maximum": 1}}
+              }
+            }
+          }
+        }
+      ]
+    },
+    "narration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "text_key", "at_ms", "slot_ms"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "text_key": {"$ref": "#/$defs/textKey"},
+        "at_ms": {"$ref": "#/$defs/offset"},
+        "slot_ms": {"$ref": "#/$defs/duration"},
+        "anchors": {"type": "array", "minItems": 1, "maxItems": 64, "items": {"$ref": "#/$defs/id"}, "uniqueItems": true}
+      }
+    },
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "at_ms", "layer", "action", "duration_ms", "parameters"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "at_ms": {"$ref": "#/$defs/offset"},
+        "layer": {"$ref": "#/$defs/id"},
+        "action": {"enum": ["follow_path", "settle"]},
+        "duration_ms": {"$ref": "#/$defs/duration"},
+        "priority": {"type": "integer", "minimum": -32, "maximum": 32},
+        "parameters": {"type": "object", "additionalProperties": false},
+        "narration_anchor": {"$ref": "#/$defs/id"}
+      }
+    }
+  }
+}
