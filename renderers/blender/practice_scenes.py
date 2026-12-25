@@ -124,6 +124,19 @@ def build_energy(style='abstract',rebal=True):
     base=material('calm silhouette',(.075,.16,.18),.57)
     accent=material('subtle luminous field',(.055,.39,.32),.47,0,.65)
     pale=material('soft outer contour',(.06,.24,.38),.49,0,.45)
+    # A field line is an emissive, partially transparent witness rather than
+    # an opaque wire casting bars across the seated sculpture.
+    for mat,color in ((accent,(.075,.52,.40)),(pale,(.09,.30,.54))):
+        mat.surface_render_method='BLENDED'
+        nodes=mat.node_tree.nodes; nodes.clear()
+        transparent=nodes.new('ShaderNodeBsdfTransparent')
+        emission=nodes.new('ShaderNodeEmission'); emission.inputs['Color'].default_value=(*color,1)
+        emission.inputs['Strength'].default_value=1.8
+        mix=nodes.new('ShaderNodeMixShader'); mix.inputs[0].default_value=.62
+        nodes.new('ShaderNodeOutputMaterial')
+        links=mat.node_tree.links
+        links.new(transparent.outputs[0],mix.inputs[1]); links.new(emission.outputs[0],mix.inputs[2])
+        links.new(mix.outputs[0],nodes.get('Material Output').inputs['Surface'])
     marker=material('slow circulation witness',(.67,.49,.20),.46,0,.35)
     cuboid('floor',(0,0,-.08),(100,100,.15),floor,.01)
     if style=='silhouette':
@@ -179,7 +192,7 @@ def build_energy(style='abstract',rebal=True):
         contour.parent=field; loops.append((contour,xyz))
         if rebal:
             dot=ball('slow witness',(0,0,0),(.039,.039,.039),marker); dot.parent=field; dots.append(dot)
-    camera=stage((0,0,1.3),(3.1,-8.2,4.8),45)
+    camera=stage((0,0,1.3),(3.1,-8.2,4.8),45 if rebal or style=='silhouette' else 70)
     return {'kind':'energy','rebal':rebal,'field':field,'loops':loops,'dots':dots,'camera':camera}
 
 

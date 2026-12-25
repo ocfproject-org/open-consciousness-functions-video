@@ -43,14 +43,14 @@ def authored(component, style=None):
         params = {"style": style or ("wood" if component == BOXES[0] else "stone")}
         actions = events([("open", 3), ("settle", 1), ("place", 3), ("close", 3), ("settle", 2)])
         stills = {"open": 3, "place": 5, "placed": 7, "closed": 11}
-        clips = {"complete": (0, 12), "placement": (2, 8)}
+        clips = {"complete": (0, 12), "guided": (0, 10), "placement": (2, 8)}
     else:
         params = {"style": style or ("silhouette" if component == "rebal" else "abstract"),
                   "flow_period_ms":12000, "minimum_scale":.2, "maximum_scale":1.1}
         if component == "rebal":
             actions = events([("expand", 4), ("circulate", 8), ("contract", 4), ("settle", 2)])
             stills = {"expand": 2, "expanded": 4, "circulate": 9, "closed": 17}
-            clips = {"expansion-flow": (0, 12), "circulation": (4, 8), "return": (8, 8)}
+            clips = {"expansion-flow": (0, 12), "guided": (0, 10), "circulation": (4, 8), "return": (8, 8)}
         else:
             actions = events([("expand",3),("contract",3),("expand",3),("contract",3),("settle",2)])
             stills = {"expand-one":3, "contract-one":6, "expand-two":9, "contract-two":12}
@@ -154,7 +154,7 @@ def validate_pose(frame,pose):
     if pose.get("stage")!=s["stage"] or pose.get("event_id")!=s["event_id"]: raise ValueError("Actual stage differs")
     camera=pose.get("camera",{}); box=s["component"] in BOXES
     loc=(4.6,-6.8,5.8) if box else (3.1,-8.2,4.8)
-    if len(camera.get("position",[]))!=3 or not all(near(a,b) for a,b in zip(camera["position"],loc)) or not near(camera.get("lens"),34 if box else 45):
+    if len(camera.get("position",[]))!=3 or not all(near(a,b) for a,b in zip(camera["position"],loc)) or not near(camera.get("lens"),34 if box else (70 if s["component"]=="energy_ball" and s["style"]=="abstract" else 45)):
         raise ValueError("Camera differs from stable authored stage")
     target=(0,0,1.55) if box else (0,0,1.3)
     vector=tuple(b-a for a,b in zip(loc,target)); norm=math.sqrt(sum(v*v for v in vector))
