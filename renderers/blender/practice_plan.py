@@ -153,10 +153,10 @@ def validate_pose(frame,pose):
     def near(a,b): return type(a) in (int,float) and math.isfinite(a) and abs(a-b)<2e-5
     if pose.get("stage")!=s["stage"] or pose.get("event_id")!=s["event_id"]: raise ValueError("Actual stage differs")
     camera=pose.get("camera",{}); box=s["component"] in BOXES
-    loc=(4.6,-6.8,4.0) if box else (4.6,-8,3.5)
-    if len(camera.get("position",[]))!=3 or not all(near(a,b) for a,b in zip(camera["position"],loc)) or not near(camera.get("lens"),38 if box else 44):
+    loc=(4.6,-6.8,5.8) if box else (3.1,-8.2,4.8)
+    if len(camera.get("position",[]))!=3 or not all(near(a,b) for a,b in zip(camera["position"],loc)) or not near(camera.get("lens"),34 if box else 45):
         raise ValueError("Camera differs from stable authored stage")
-    target=(0,0,1.65) if box else (0,0,1.3)
+    target=(0,0,1.55) if box else (0,0,1.3)
     vector=tuple(b-a for a,b in zip(loc,target)); norm=math.sqrt(sum(v*v for v in vector))
     direction=camera.get("direction",[])
     if len(direction)!=3 or not all(near(a,b/norm) for a,b in zip(direction,vector)):
@@ -164,8 +164,8 @@ def validate_pose(frame,pose):
     if box:
         if not near(pose.get("hinge_x"),-1.7*s["lid_open"]) or pose.get("visible_items")!=s["items_placed"] or pose.get("moving_visible")!=(s["stage"]=="place" and s["phase"]=="active"):
             raise ValueError("Box articulation or item cue differs")
-        p=s["item_travel"]; count=s["items_placed"]; tx=-1.13+(count%4)*.75; ty=-.54+(count//4)*.5
-        expected=(-2.5+(tx+2.5)*p,-.6+(ty+.6)*p,2.05*(1-p)+.68*p+2*math.sin(math.pi*p))
+        p=s["item_travel"]; count=s["items_placed"]; tx=-1.13+(count%4)*.75; ty=.52-(count//4)*.5
+        expected=(-2.5+(tx+2.5)*p,-.6+(ty+.6)*p,2.05*(1-p)+.865*p+.65*math.sin(math.pi*p))
         if len(pose.get("moving_xyz",[]))!=3 or not all(near(a,b) for a,b in zip(pose["moving_xyz"],expected)):
             raise ValueError("Moving item differs from authored placement")
     else:
