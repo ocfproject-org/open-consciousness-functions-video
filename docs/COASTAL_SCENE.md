@@ -158,3 +158,48 @@ count, 24 FPS, exact duration, H.264 BT.709 limited metadata, and no audio strea
    byte-identically after recovery. Never start a second GPU lane or render the
    full video until measured feasible. App/mobile real-time capability and
    long-form comfort are separate acceptance tasks.
+
+## Actual private 8-second motion proof
+
+On the refined source commit `9746cf9af916a508906a9eaec23898e179335b69`,
+192 real frames from the personal RTX 3060 Laptop GPU were rendered using
+Blender 5.2.6 LTS, Vulkan (explicit `10de/2520/0`), 24 EEVEE samples, native
+1920×1080. Source interval [2,000, 10,000) ms: first source sample 96,000,
+last 478,000, each separated by 2,000 stereo-timebase samples; the video is
+silent (no audio stream). Camera distance advanced from 0.44 m to about 2.19 m
+at the authored slow 0.22 m/s speed. All frame receipts were independently
+rehashed by the probe runner. The GPU process finished in 148.099 s; total
+including independent FFmpeg composition/metadata verification 154.64 s.
+Peak sampled GPU memory 1660 MiB and temperature 82.31°C, no thermal stop.
+The current renderer is genuine EEVEE procedural 3D scenery, not a 2D pan,
+photographic footage, a simulation validated against real ocean physics, or a
+claim of real-time mobile capability.
+
+The independently verified H.264 BT.709 limited 24fps clip has exactly 192
+decoded video frames, 8.000 seconds, one video stream/zero audio streams,
+2,485,900 bytes and SHA-256
+`a575c06b1054b6320927ed8f21f83891107905a4df2ec636460be1dbe568581b`.
+The actual proof remains private (do not commit the media). Local-only
+`tools/inspect_coastal_motion.py` decodes all frames, verifies the stream
+metadata, measures temporal variation, and extracts a six-frame contact sheet:
+
+```sh
+python3 tools/inspect_coastal_motion.py /private/completed/clip
+```
+
+Actual downsampled 320×180 decoded luma measurements (0–255): first-to-last
+surf region MAE 15.1887, shore region 2.787, sky region 0.482, maximum
+adjacent whole-frame MAE 0.3780, maximum adjacent mean luma change 0.1194.
+The actual contact sheet was inspected: rolling advancing/receding shoreline
+foam, changing broad sun reflection, stable horizon, shifting foreground
+stones and subtle pastel cloud gradient. This is useful temporal visual
+evidence, not a claim of comfort in every user or a fully realistic surf model.
+Independent QA JSON SHA-256
+`3cf70e899181037c1cfb8eb7cec12fb7434f9841cb521bf32c00f8ae9a390260`;
+contact sheet SHA-256
+`7f27a727c8b272813eaecd78f6586c472043d68eb685deb5f771bd7e268708b1`.
+A separate identical actual still-job `--resume` logged
+`OCF_COASTAL_REUSED 0` and `OCF_COASTAL_REUSED 1`; both verified PNG byte hashes
+and modification times were unchanged and no extra frame rendered. The
+GPU context exited and all proof processes completed. No asset, image, audio,
+private path, or rendered clip is included in source.
