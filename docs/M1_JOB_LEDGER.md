@@ -31,6 +31,13 @@ creating job state. Compiler and storyboard output never overwrite existing
 files. The standalone HTML storyboard contains only escaped text and CSS; it
 has no scripts or network dependencies.
 
+This CLI/SQLite ledger applies to the baseline and optional CPU cinematic
+matte, which share the synthetic stereo fixture and FFmpeg acceptance checks.
+The separately invoked Blender nature proof uses the same compiled source and
+registry time but a different silent output and private frame/checkpoint
+contract; do not treat its file fingerprints as CPU ledger task entries.
+See [the provider integration guide](M1_PROVIDER_INTEGRATION.md).
+
 The render command prints the durable job identifier on stderr before starting
 and outputs a JSON job receipt on stdout. The 180-second/30 FPS pilot has
 5,400 frames and 8,640,000 stereo samples **per channel** at 48 kHz. Five-second
