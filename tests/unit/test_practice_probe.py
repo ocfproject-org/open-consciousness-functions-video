@@ -59,9 +59,14 @@ class ProofPlanTests(unittest.TestCase):
     def test_job_binds_source_executable_and_resume(self):
         p=plan.make_plan("rebal","stills",["expanded"])
         with tempfile.TemporaryDirectory() as tmp:
-            b=Path(tmp)/"blender"; b.write_bytes(b"test")
-            icd=Path(tmp)/"icd"; icd.write_bytes(b"test2")
-            out=Path(tmp)/"output"
+            # The native proof deliberately rejects aliased paths. macOS
+            # temporary roots can use /var -> /private/var; construct the
+            # test inputs from their canonical root, without weakening the
+            # production guard or altering historical proof source bytes.
+            canonical=Path(tmp).resolve()
+            b=canonical/"blender"; b.write_bytes(b"test")
+            icd=canonical/"icd"; icd.write_bytes(b"test2")
+            out=canonical/"output"
             with patch.object(plan,"BLENDER_SHA",plan.digest(b)),patch.object(plan,"VULKAN_ICD",icd),patch.object(plan,"VULKAN_ICD_SHA",plan.digest(icd)):
                 job=plan.make_job(ROOT,p,blender=b,output=out,engine="eevee",samples=16)
                 self.assertEqual(plan.validate_job(ROOT,job),job)
