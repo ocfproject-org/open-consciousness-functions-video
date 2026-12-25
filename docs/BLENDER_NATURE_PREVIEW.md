@@ -69,3 +69,34 @@ this command does not publish or overwrite an existing preview directory.
 A still inspection is not evidence of mobile live rendering or actual
 three-minute production-video quality. Validate physical GPU memory,
 camera continuity, and actual encoded frame count on the selected host.
+
+## Bounded source-timed motion proof
+
+The motion tier uses EEVEE (separate from the optional 32-sample denoised
+OptiX Cycles hero stills). Enable screen-space GI and stronger directional
+shadow contrast to approximate the same light and composition at manageable
+cost. No claim of frame/pixel parity with path tracing.
+
+Use the same command and exact source, with `--clip-ms 41000 9000
+--samples 16 --engine eevee` instead of `--still-ms`. The result is a
+nine-second source interval at 24 FPS (216 genuine 1920×1080 Blender frames).
+The first four seconds follow the winding path using declared 0.22 m/s
+registry state, then the original source's three-second in-range smoothstep
+crossfade begins at absolute 45 s, with the exact previous rendered frame
+held as the outgoing endpoint. Two seconds of the meadow follow. No frame
+length is subtracted; source sample/frame timestamps are retained. This
+short proof uses the same original terrain and assets as the hero stills;
+it is not an encoded full-length session.
+
+Each frame is atomically checkpointed by its exact source state, file size
+and SHA-256 in the private output directory. `--resume` with the same
+renderer settings/source/script/asset manifest/positions verifies complete
+frames and only renders missing or corrupt ones. Any incomplete owned
+frame is preserved as an orphan rather than silently overwritten. Job
+validation requires a 4 GB free disk reserve and bounds the rendered PNG
+sequence to 2 GB; the proof is limited to 360 frames and one local renderer.
+FFmpeg consumes the verified frame sequence and exact preceding endpoint,
+composites the source dissolve, and encodes silent H.264 1080p with explicit
+BT.709 narrow-range color metadata. FFprobe must confirm frame count, FPS,
+duration and no audio track before the final output is promoted. Outputs,
+logs and private job state remain local.

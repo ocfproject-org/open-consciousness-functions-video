@@ -10,6 +10,8 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import os
+import struct
 from pathlib import Path, PurePosixPath
 import random
 import sys
@@ -630,6 +632,7 @@ def environment(root, expected):
     links.new(coords.outputs["Generated"], mapping.inputs["Vector"])
     links.new(mapping.outputs["Vector"], hdri.inputs["Vector"])
     ambient = nodes.new("ShaderNodeBackground")
+    ambient.name = "OCF HDRI ambient"
     ambient.inputs["Strength"].default_value = 0.85
     links.new(hdri.outputs["Color"], ambient.inputs["Color"])
     # Original calm blue sky, not a low-resolution photographic mountain
@@ -643,6 +646,7 @@ def environment(root, expected):
     sky.air_density = 1.0
     sky.ozone_density = 1.55
     camera_sky = nodes.new("ShaderNodeBackground")
+    camera_sky.name = "OCF visible sky"
     camera_sky.inputs["Strength"].default_value = 0.27
     links.new(sky.outputs["Color"], camera_sky.inputs["Color"])
     rays = nodes.new("ShaderNodeLightPath")
@@ -734,9 +738,22 @@ def render_configuration(job):
         scene.render.engine = "BLENDER_EEVEE"
         scene.eevee.taa_render_samples = job["samples"]
         scene.eevee.shadow_pool_size = "512"
-        scene.eevee.shadow_ray_count = 2
-        scene.eevee.shadow_step_count = 6
-        scene.eevee.use_raytracing = False
+        scene.eevee.shadow_ray_count = 3
+        scene.eevee.shadow_step_count = 8
+        scene.eevee.use_shadows = True
+        scene.eevee.use_raytracing = True
+        scene.eevee.ray_tracing_method = "SCREEN"
+        scene.eevee.use_fast_gi = True
+        scene.eevee.fast_gi_quality = 0.50
+        scene.eevee.fast_gi_distance = 6.0
+        scene.eevee.fast_gi_step_count = 12
+        scene.eevee.fast_gi_ray_count = 3
+        # EEVEE's world illumination is less occluded than path tracing.
+        # A lower fill and warmer key preserve the hero's dappled contrast
+        # without flattening the shadows or making the foreground black.
+        scene.world.node_tree.nodes["OCF HDRI ambient"].inputs["Strength"].default_value = 0.38
+        scene.world.node_tree.nodes["OCF visible sky"].inputs["Strength"].default_value = 0.20
+        bpy.data.lights["Warm oblique morning sunlight"].energy = 4.1
         scene.eevee.volumetric_samples = 48
         scene.eevee.volumetric_tile_size = "8"
     elif job["engine"] == "cycles-optix":
@@ -772,11 +789,48 @@ def render_configuration(job):
     return camera
 
 
+def png_record(path, width, height):
+    if path.is_symlink() or not path.is_file():
+        raise ValueError("Missing/unsafe local frame")
+    with path.open("rb") as stream:
+        header = stream.read(24)
+    if (len(header) != 24 or header[:8] != b"\x89PNG\r\n\x1a\n"
+            or header[12:16] != b"IHDR" or struct.unpack(">II",header[16:24]) != (width,height)):
+        raise ValueError("Bad PNG frame dimensions or signature")
+    return {"name":path.name,"bytes":path.stat().st_size,"sha256":digest(path)}
+
+
+def atomic_json(path, value):
+    partial = path.with_name(path.name + ".partial")
+    if partial.is_symlink() or path.is_symlink():
+        raise ValueError("Unsafe local receipt path")
+    with partial.open("w", encoding="utf-8") as stream:
+        stream.write(json.dumps(value, indent=2, sort_keys=True) + "\n")
+        stream.flush()
+        os.fsync(stream.fileno())
+    os.replace(partial, path)
+
+
+def quarantine(path):
+    if path.is_symlink():
+        raise ValueError("Unsafe local checkpoint file")
+    if not path.exists():
+        return
+    for index in range(1000):
+        dest = path.with_name(f"{path.name}.orphan-{index}")
+        if not dest.exists() and not dest.is_symlink():
+            os.rename(path,dest)
+            return
+    raise ValueError("Too many checkpoint recovery files")
+
+
 def main():
     if "--" not in sys.argv:
         raise ValueError("Expected local render job")
     job_path = Path(sys.argv[sys.argv.index("--") + 1]).resolve(strict=True)
     job = json.loads(job_path.read_text(encoding="utf-8"))
+    if job.get("scene_script_sha256") != digest(Path(__file__)):
+        raise ValueError("Exact local Blender source script differs from job")
     root, manifest, expected = validate_assets(Path(job["asset_root"]))
     out = Path(job["output_root"]).resolve(strict=True)
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -797,17 +851,42 @@ def main():
             textures.add(path.relative_to(root).as_posix())
     print("OCF_SCENE_READY", json.dumps(counts), flush=True)
     poses = []
+    bytes_written = sum(path.stat().st_size for path in out.iterdir()
+                        if path.is_file() and not path.is_symlink() and ".png" in path.name)
     for index, frame in enumerate(job["frames"]):
         output = out / f"frame-{index:06d}.png"
-        if output.exists():
-            raise ValueError("Refusing overwrite of existing frame")
+        partial = out / f"frame-{index:06d}.partial.png"
+        checkpoint = out / f"frame-{index:06d}.receipt.json"
         poses.append({**frame, **pose(camera, frame)})
-        bpy.context.scene.render.filepath = str(output)
+        if checkpoint.is_file() and not checkpoint.is_symlink() and output.is_file() and not output.is_symlink():
+            try:
+                actual = png_record(output, job["width"], job["height"])
+                previous = json.loads(checkpoint.read_text(encoding="utf-8"))
+                if previous == {"frame":index,"source":frame,"file":actual}:
+                    print("OCF_FRAME_REUSED", index, output.name, flush=True)
+                    continue
+            except (ValueError, OSError, json.JSONDecodeError):
+                pass
+        # A killed process can leave its own partial/orphan output. Preserve
+        # it without assigning an unverified digest or overwriting real work.
+        for path in (output, partial, checkpoint):
+            quarantine(path)
+        if bytes_written >= job["max_output_bytes"]:
+            raise ValueError("Private motion proof exceeded disk quota")
+        bpy.context.scene.render.filepath = str(partial)
         bpy.ops.render.render(write_still=True)
+        result = png_record(partial, job["width"], job["height"])
+        if bytes_written + result["bytes"] > job["max_output_bytes"]:
+            raise ValueError("Private motion proof exceeded disk quota")
+        os.replace(partial, output)
+        result["name"] = output.name
+        atomic_json(checkpoint, {"frame":index,"source":frame,"file":result})
+        bytes_written += result["bytes"]
         print("OCF_FRAME", index, output.name, flush=True)
     receipt = {
         "schema_version": 1,
         "asset_manifest_sha256": MANIFEST_SHA,
+        "scene_script_sha256": job["scene_script_sha256"],
         "credits": {name: manifest["assets"][name] for name in USED_ASSETS},
         "used_texture_paths": sorted(textures),
         "imported_mesh_inventory": inventory,
@@ -824,8 +903,7 @@ def main():
         "audio": "none; silent visual composition proof",
         "output": "original procedural scene with verified CC0 model and texture inputs",
     }
-    (out / "scene-receipt.json").write_text(json.dumps(receipt, indent=2, sort_keys=True)+"\n",
-                                           encoding="utf-8")
+    atomic_json(out / "scene-receipt.json", receipt)
 
 
 if __name__ == "__main__":

@@ -6,6 +6,7 @@ import unittest
 
 from ocf_video.compiler import compile_session
 from ocf_video.providers.blender_nature import camera_frames
+from ocf_video.providers.nature_motion import plan_clip
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -47,6 +48,26 @@ class NatureCameraTests(unittest.TestCase):
         self.assertEqual(frames[6]["scene_id"], "return")
         self.assertEqual(frames[6]["motion_scale"], 0.0)
         self.assertEqual(camera_frames(self.compiled, list(reversed(times))), list(reversed(frames)))
+
+    def test_exact_source_proof_and_in_range_crossfade_endpoint(self):
+        plan = plan_clip(self.compiled, 41000, 9000)
+        self.assertEqual(plan["fps"], 24)
+        self.assertEqual(plan["first_source_frame"], 984)
+        self.assertEqual(plan["frame_count"], 216)
+        self.assertEqual(plan["positions_ms"][0], 41000)
+        self.assertEqual(plan["positions_ms"][-1], Fraction(149875, 3))
+        self.assertEqual(plan["transition"], {
+            "start_ms": 45000, "duration_ms": 3000, "previous_frame": 95,
+        })
+        states = camera_frames(self.compiled, plan["positions_ms"])
+        self.assertEqual(states[95]["scene_id"], "forest")
+        self.assertEqual(states[96]["scene_id"], "meadow")
+        self.assertEqual(states[96]["source_sample"], 2160000)
+        self.assertEqual(plan_clip(self.compiled, 2000, 8000)["transition"], None)
+        for start, length in [(0,7000),(0,16000),(45000,9000),(41001,9000),(179000,9000)]:
+            with self.subTest(start=start,length=length):
+                with self.assertRaises(ValueError):
+                    plan_clip(self.compiled,start,length)
 
     def test_reduced_motion_respects_declared_registry_and_invalid_time(self):
         normal = camera_frames(self.compiled, [Fraction(10000)])[0]
