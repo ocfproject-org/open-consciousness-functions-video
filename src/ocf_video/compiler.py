@@ -256,6 +256,10 @@ def compile_session(session_path: Path, locale_path: Path) -> dict:
     source = load_source(Path(session_path))
     _validate_schema(source, "session-v1.json")
     fps = _fps(source["render"]["fps"])
+    if source["render"].get("style") == "cinematic-matte-v1" and (
+        source["render"]["width"], source["render"]["height"]
+    ) not in {(1280, 720), (1920, 1080)}:
+        raise ValidationError("$.render: cinematic-matte-v1 requires native 1280x720 or 1920x1080")
     sample_rate = source["audio"]["sample_rate"]
     duration = source["duration_ms"]
     scene_ids: set[str] = set()

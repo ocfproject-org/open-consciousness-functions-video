@@ -1,0 +1,43 @@
+# Optional original high-detail CPU visual engineering proof. Not a practice.
+schema_version: 1
+id: cinematic-scenery-proof
+title_key: title
+duration_ms: 12000
+default_locale: en-US
+render: {width: 1920, height: 1080, fps: 24, seed: 90210, style: cinematic-matte-v1}
+audio: {provider: fixture, preset_ref: stereo-test-tone, sample_rate: 48000, channels: 2, narration_voice: none}
+accessibility: {mode: eyes_open, reduced_motion: false, captions: optional, normal_breathing_override: true}
+scenes:
+  - id: forest
+    start_ms: 0
+    duration_ms: 6000
+    background: original-forest
+    layers:
+      - {id: walk, component: nature_journey, z_order: 0, quality_tier: laptop-preview, fallback: original-forest-still, parameters: {camera_speed_mps: 0.45, path_id: forest-path}}
+    narration:
+      - {id: n1, text_key: forest, at_ms: 800, slot_ms: 3500}
+    events:
+      - {id: e1, at_ms: 0, layer: walk, action: follow_path, duration_ms: 6000, parameters: {}}
+    transition: {type: fade, duration_ms: 700}
+  - id: meadow
+    start_ms: 6000
+    duration_ms: 4000
+    background: original-meadow
+    layers:
+      - {id: field, component: environment_rest, z_order: 0, quality_tier: laptop-preview, fallback: original-meadow-still, parameters: {motion_scale: 0.60}}
+    narration:
+      - {id: n2, text_key: meadow, at_ms: 1500, slot_ms: 2200}
+    events:
+      - {id: e2, at_ms: 0, layer: field, action: settle, duration_ms: 4000, parameters: {}}
+    transition: {type: crossfade, duration_ms: 1500}
+  - id: return
+    start_ms: 10000
+    duration_ms: 2000
+    background: original-meadow
+    layers:
+      - {id: ground, component: return_grounding, z_order: 0, quality_tier: laptop-preview, fallback: original-meadow-still, parameters: {motion_scale: 0.0}}
+    narration:
+      - {id: n3, text_key: return, at_ms: 700, slot_ms: 1000}
+    events:
+      - {id: e3, at_ms: 0, layer: ground, action: settle, duration_ms: 2000, parameters: {}}
+    transition: {type: crossfade, duration_ms: 800}
