@@ -42,7 +42,7 @@ def main():
     water=coastal["water"].data
     assert water.polygons[0].normal.z>0.5
     assert 15000 < len(water.vertices) < 50000
-    assert len(bpy.data.materials)==3
+    assert len(bpy.data.materials)==4
     assert len(bpy.data.lights)==1
     assert camera.data.clip_end==2400
     print("OCF_COASTAL_CONSTRUCTION_ONLY",json.dumps({"renderer":bpy.app.version_string,

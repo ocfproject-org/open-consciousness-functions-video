@@ -39,13 +39,14 @@ fine procedural grain, small dunes, distant headland relief, and sparse real
 mesh grass above the tidal edge. The water is a connected quad mesh with a
 fine shore grid, broader distant cells, and a continuous retreating/advancing
 waterline. Shoreward long-wave periods are 7.2, 10.4, 14 and 8.8/13.7 seconds
-for run-up, with seeded phases fixed over all frames, ~0.45 m crest-to-trough
+for run-up, with seeded phases fixed over all frames, roughly 0.5 m crest-to-trough
 around the gentle breaker, and bounded narrow foam masks. This is an analytic
 artistic surf model, **not** a validated fluid simulation. Geometry fades the
 short waves before the far coarser sea grid; a subtle normal texture gives
-texture to the surface. The sky uses Blender's procedural multiple-scattering
-sky; sun altitude 8°, azimuth 142° over the water, softened disk/directional
-light, no image backdrop. The appearance and optical reflection of the sun
+texture to the surface. The sky uses an original procedural directional dusk gradient with a faint
+layered high-cloud field, softened disk/directional light, sun altitude 5.5°,
+azimuth 130° over the water, no image backdrop. The near shore has 120 original
+rounded, sparse stones and dune grass well off the walking route. The appearance and optical reflection of the sun
 must be checked in actual rendered frames.
 
 ## Integration and exact resume admission
@@ -83,13 +84,57 @@ Construction check builds actual Blender data, updates actual mesh coordinates
 and foam attributes, verifies out-of-order reconstruction via binary digests,
 checks reduced-motion pose/water equality, no file-backed images, upward
 surface normals, and confirms zero rendered frames. Installed portable Blender
-5.2.6 LTS accepted 52,324 sand vertices, 36,778 water vertices, 2,955 original
-grass blades, three meshes, three materials and one sun. The initial and
-reduced water digest matched
-`542eae36e9a1d8953479a2411968a350a189c6d4d0bfe10902965427effbe11c`;
+5.2.6 LTS accepted the refined scene: 57,404 sand vertices, 49,984 water vertices,
+4,316 original grass blades, 120 stones, four meshes, four materials and one sun.
+The initial and reduced water digest matched
+`f723d04579519a248ba01a1aa1d214dc70532ac5716a3cf2f394a83d73d2319c`;
 the 8.25-second walk state differed and exact seek restored the initial digest.
-These tests **do not** establish realistic lighting, color, softness, reflection,
-performance, or visual quality in a rendered frame.
+The construction-only tests **do not** establish realistic lighting, color,
+softness, reflection, performance, or visual quality in a rendered frame. See
+the separate actual render proof below.
+
+## Standalone bounded actual-render probe
+
+`tools/coastal_probe_runner.py` invokes `renderers/blender/coastal_probe.py` only
+on the authorized personal Pop!_OS GPU. It is **not** the compiled session
+integration; it generates an exact-clock probe with the same rational frame
+fields. Use Python >=3.11, the existing portable Blender 5.2.6, and a fresh local
+private output directory:
+
+```sh
+python3 tools/coastal_probe_runner.py --blender /path/to/blender \
+  --output /private/fresh/stills --engine eevee --samples 24 --still-ms 2000 8250
+python3 tools/coastal_probe_runner.py --blender /path/to/blender \
+  --output /private/fresh/clip --engine eevee --samples 24 --clip-ms 2000 8000
+```
+
+On this machine the driver exposes the explicit Vulkan device `10de/2520/0`,
+NVIDIA GeForce RTX 3060 Laptop GPU. The probe selects the installed NVIDIA
+Vulkan ICD only, disables fallback, initializes Blender's GPU context, and
+asserts backend/renderer before creating the scene. This is intentionally a
+personal-machine proof entrypoint, not portable mobile release configuration.
+The original unforced EEVEE test produced valid stills but GPU use was not
+established; those washed-out diagnostics were rejected, not used for timing.
+A second darker diagnostic was also rejected. The refined still pair used the
+explicit NVIDIA context at native 1920×1080, 24 EEVEE samples, distinct absolute
+source positions 2,000/8,250 ms. Rendered stills were independently inspected:
+visible soft sunset, muted blue/peach cloud gradient, actual changing curved
+foam front, level horizon, foreground stones and dune plants. It remains a
+stylized procedural scene, not photographic imagery. Two actual refined stills
+verified in 6.12 s including setup; SHA-256 prefixes `2f978f00` and `0dba2953`.
+No audio, external assets or source media were added.
+
+The job JSON binds both script SHA-256 values, runner digest, exact frame clock,
+seed, selected GPU/device, ICD digest and render controls. It allows up to 216
+frames and 2 GB output, checks disk reserve, writes PNGs and receipt sidecars
+atomically, and only reuses a frame with identical admitted job/source/pose and
+actual file bytes. Previous partial files are quarantined. Explicit `--resume`
+requires identical arguments and job. A watchdog samples GPU telemetry every
+three seconds; over 90°C or sustained >=88°C for 15 seconds stops only its owned
+process group, verifies cooling below 70°C and resumes the same job (bounded
+attempts). Logs and checksummed per-frame state stay in its private output.
+Final FFmpeg composition independently verifies actual decoded 1920×1080 frame
+count, 24 FPS, exact duration, H.264 BT.709 limited metadata, and no audio stream.
 
 ## Bounded real proof plan
 
