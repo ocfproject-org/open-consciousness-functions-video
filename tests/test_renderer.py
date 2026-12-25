@@ -104,6 +104,7 @@ class RendererTests(unittest.TestCase):
             render.compose(data, chunks, wav, mp4)
             check = render.verify(data, wav, mp4)
             self.assertEqual(check["frames"], 90)
+            self.assertEqual(check["channels"], 2)
             self.assertEqual(check["source_samples_per_channel"], 144000)
             self.assertEqual(check["aac_presentation_samples_per_channel"], 144000)
             self.assertLess(check["aac_trailing_codec_padding_samples_per_channel"], 1024)
