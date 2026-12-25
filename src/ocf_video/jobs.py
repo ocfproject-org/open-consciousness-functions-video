@@ -125,7 +125,9 @@ def fingerprint_file(path: Path) -> tuple[str, int]:
 
 
 def _sync_file(path: Path) -> None:
-    with path.open("rb") as stream:
+    # Windows _commit requires a writable descriptor even for an already
+    # completed, owned partial. r+b does not truncate or change its bytes.
+    with path.open("r+b") as stream:
         os.fsync(stream.fileno())
 
 

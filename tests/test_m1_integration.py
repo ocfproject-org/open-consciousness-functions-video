@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import yaml
 
@@ -28,6 +30,34 @@ class IntegratedM1Tests(unittest.TestCase):
         )
         self.assertEqual(result.returncode, expect, result.stderr[-4000:])
         return json.loads(result.stdout) if expect == 0 else result
+
+    def test_owned_partial_flush_has_writable_descriptor_without_truncation(self):
+        from ocf_video.jobs import _sync_file
+        from ocf_video.providers.ffmpeg import atomic_output
+
+        actual_fsync = os.fsync
+        flushed = []
+
+        def check_writable(fd):
+            # Zero-byte write tests access without modifying the admitted data.
+            # Windows _commit rejects read-only descriptors; protect the same
+            # rule on POSIX where fsync itself accepts them.
+            self.assertEqual(os.write(fd, b""), 0)
+            flushed.append(fd)
+            actual_fsync(fd)
+
+        with tempfile.TemporaryDirectory(prefix="ocf-m1-flush-") as temporary:
+            root = Path(temporary)
+            ledger_partial = root / "ledger.partial"
+            ledger_partial.write_bytes(b"owned ledger bytes")
+            final = root / "media.txt"
+            with patch("os.fsync", side_effect=check_writable):
+                _sync_file(ledger_partial)
+                with atomic_output(final) as partial:
+                    partial.write_bytes(b"owned media bytes")
+            self.assertEqual(len(flushed), 2)
+            self.assertEqual(ledger_partial.read_bytes(), b"owned ledger bytes")
+            self.assertEqual(final.read_bytes(), b"owned media bytes")
 
     def test_full_pilot_validation_and_clock(self):
         result = self.run_cli("validate", PILOT, "--locale", LOCALE)

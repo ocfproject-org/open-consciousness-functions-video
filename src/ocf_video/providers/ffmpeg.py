@@ -79,7 +79,9 @@ def atomic_output(path: Path) -> Iterator[Path]:
         yield temp
         if not temp.is_file() or temp.stat().st_size == 0:
             raise MediaError("media task produced no output")
-        with temp.open("rb") as file:
+        # The owned temporary file must have a writable descriptor for
+        # Windows _commit; r+b flushes without truncation.
+        with temp.open("r+b") as file:
             os.fsync(file.fileno())
         os.replace(temp, path)
     finally:
