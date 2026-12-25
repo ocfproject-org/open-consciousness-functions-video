@@ -100,3 +100,48 @@ composites the source dissolve, and encodes silent H.264 1080p with explicit
 BT.709 narrow-range color metadata. FFprobe must confirm frame count, FPS,
 duration and no audio track before the final output is promoted. Outputs,
 logs and private job state remain local.
+
+## Measured prototype acceptance (2026-12-25)
+
+These are intentionally limited measurements from one personal RTX 3060
+Laptop GPU (6 GB VRAM, driver 620.85.02), not estimates for other hardware
+or production throughput. Portable Blender version 5.2.6 LTS, build
+7ff2de0bb2c1. The exact scene source for the Cycles hero stills was commit
+321652a735e77b8e0e53efb9cb4825e9ca50beed; motion provider/source was
+43d4a71c5f9f87792f1d3c2dda0ac2f8527bf337. No rendered frame, model, texture,
+private file or executable is included in the repository.
+
+| Check | Actual observed result |
+| --- | --- |
+| Approved assets | Manifest SHA-256 846cbcc7fbb20e6bfb5ce1863e548dd7236764d8f01d84acd7e0f7561463351c, all 67 files independently hashed, 487,086,870 bytes |
+| Scene build | 274 linked fir trees (24 LOD1, 250 LOD2), 12 saplings, 316 ferns, 34 moss rocks, one log, 28,733 scanned grass cards, 64 scanned flower instances and 134,386 original finer blades; exact counts vary with authored seed |
+| EEVEE stills | Both genuine 1920×1080 frames rendered at 40 samples in 22.213s total after scene setup at the same process start; visually reviewed and refined |
+| Cycles stills | Actual 1920×1080 forest and meadow, sequential 32 samples with OptiX denoising; forest saved at 39.549s from process start, including 12.924s to renderer initialization; sampled GPU 2,088 MiB for the renderer, 62°C. Real dappled shadows/foliage detail are stronger than EEVEE motion tier. |
+| Motion | 216 original, not interpolated, 1920×1080 EEVEE 16-sample frames rendered in 10m18.9s total; source 41–50s at 24 FPS. Sampled GPU memory around 2.6 GB; one 88.03°C sample fell to 82.91°C on recheck and GPU cooled to 58°C after exit. |
+| Independent encoded QA | One H.264 video stream, zero audio, exact 216 decoded frames, 24 FPS, 9.000s, BT.709 limited range; 31,697,716-byte MP4 and actual decoded 8-frame visual review |
+| Source-driven camera | 0.873738 m actual recorded travel in first 96 frames, fixed 1.60 m eye height; exact outgoing endpoint held through smoothstep source dissolve; existing rest/return state, calm meadow hold |
+| Frame continuity | Descriptive, low-resolution decoded-luma analysis: max adjacent frame mean change 0.658/255, forest first/final luma mean absolute difference 20.66/255, crossfade entry/exit pair differences 0.035/0.622. This is not a medical or perceptual safety guarantee. |
+| Resume | Exact existing owned frame checkpoint replayed with logged reuse, matching SHA-256 **and** file modification time; not rendered a second time. |
+| Source regression suite | 70 tests and 91 subtests passed locally, including 4 optional Blender-provider pure source-clock tests and actual small original CPU/FFmpeg restart/tamper integration; approved source test inputs only. |
+
+The two hero stills and nine-second encoded silent preview were privately
+delivered for review; this documentation records evidence without publishing
+their media. Current source receipt fingerprints:
+
+- Cycles forest PNG: 4dc4633238d3e9c67c9f0146fcb0b4ad9594ffe4e21282e12a5ef68dbf2a11d3
+- Cycles meadow PNG: 7d5f9c1965663c5a3cc8e98d6311ca5f75730ce46befc1e0aac87e70cec53586
+- Silent 9-second motion MP4: c43673c37b9f2623c51c6e0174d154c9ab5787fa217868d0e99e8f862a2f0e87
+- Motion receipt: 260253c37351085d7a9e9e41d167321dadbf73dfec576e6c23f4ea2df153b5f8
+- Render frame/asset receipt: b0a52a13f0cb87cebadf36f826277a171c135d8fd369169b8d57098939be00b7
+- Independent visual QA: 445aa192afcb3ea8017388c7c846080c20f1d2da2e72f614d0755faecdd92405
+
+The render intentionally has no separate wind animation, spoken content,
+music, Focus signal, mobile or actual installed-device acceptance. The
+preview renderer's visual quality is still below the physically traced
+hero tier. Do not estimate real-time GPU rendering or interpret the
+temperature observations as a universal safe threshold. The 32-sample
+Cycles setup/first-frame observation is not a measured continuous-animation
+benchmark. Approve longer or higher-cost render plans separately; preserve
+the procedural/mobile baseline. Completed output movies are never silently
+overwritten; resume is for matching private checkpoints, not replacement of
+a previously verified final film.
