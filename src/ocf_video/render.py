@@ -713,6 +713,7 @@ def verify(compiled: dict, audio_path: Path, video_path: Path) -> dict:
             "video_codec": video["codec_name"], "audio_codec": audio["codec_name"],
             "video_duration_seconds": str(_stream_duration(video)),
             "source_samples_per_channel": samples, "aac_presentation_samples_per_channel": samples,
-            "sample_rate": SAMPLE_RATE, "source_pcm": source_metrics, "aac_decoded": encoded_metrics,
+            "sample_rate": SAMPLE_RATE, "channels": audio["channels"],
+            "source_pcm": source_metrics, "aac_decoded": encoded_metrics,
             "aac_trailing_codec_padding_samples_per_channel": encoded_metrics["physical_sample_count_per_channel"] - samples,
             "visual": visual_metrics}
