@@ -90,8 +90,19 @@ it is not an encoded full-length session.
 
 Each frame is atomically checkpointed by its exact source state, file size
 and SHA-256 in the private output directory. `--resume` with the same
-renderer settings/source/script/asset manifest/positions verifies complete
-frames and only renders missing or corrupt ones. Any incomplete owned
+renderer settings/source/script/asset manifest/positions and the exact
+local Blender executable SHA-256 and reported version/build verify
+complete frames and only render missing or corrupt ones. The combined
+provider also hashes its relevant host/compiler modules, canonical schemas,
+Python/compiler dependency versions, and any explicitly declared local
+scene helpers (use `--aux-source PATH` once per Python helper under the
+scene script directory). No helper file is executed or resolved from
+authoring YAML by this identity step. Auxiliary source paths are bounded,
+regular, non-symlink files; the host rejects mismatches before probing a
+replacement executable or launching a new render. An older private job
+lacking the new exact tool/source identity must use its original provider
+revision rather than rewriting a receipt or mixing frames from a different
+backend. The previously reviewed v4 proof remains unchanged. Any incomplete owned
 frame is preserved as an orphan rather than silently overwritten. Job
 validation requires a 4 GB free disk reserve and bounds the rendered PNG
 sequence to 2 GB; the proof is limited to 360 frames and one local renderer.

@@ -6,7 +6,7 @@ The visual engine is separate from OCF Core, Farfield, the app and website. The 
 
 | Milestone | Scope | Acceptance boundary |
 | --- | --- | --- |
-| M1 | Strict YAML/JSON compiler, absolute clocks, a small procedural component registry, CPU-first pilot, offline fixture, CLI, resumable ledger and FFmpeg adapter | Full 180 s pilot, exact source timing and stereo, captions, invalid input / restart / corruption tests |
+| M1 | Strict YAML/JSON compiler, absolute clocks, a small procedural component registry, CPU-first pilot, offline fixture, CLI, resumable ledger and FFmpeg adapter; optional scenic quality proofs | Full 180 s baseline pilot, exact source timing and stereo, captions, invalid input / restart / corruption tests; separate native CPU matte and Blender scenery receipts without replacing the baseline |
 | M2 | Conversion and transmutation boxes, comfortable resonant-tuning cues, REBAL, relaxation, Three.js and Blender component implementations | All typed actions, deterministic seek, reduced motion, selectable variants and actual visual review |
 | M3 | Energy Bar Tool, original labeled body-map schematic, symbolic Focus transitions, timeless space and neutral exploration | Reviewed semantics, accessibility and component-level demonstrations |
 | M4 | Actual approved OCF/Farfield adapters and consented audio, stems, localization and measured timing | Exact authorized source, L/R integrity, source-language and timing receipts, English regressions |
@@ -22,7 +22,7 @@ Later audio integration must use the actual native playback sample clock rather 
 
 ## Procedural and offline boundaries
 
-M1 requires no visual model, Blender, Three.js, browser, mobile device, music, network provider or GPU. The deterministic registry evaluates state at absolute time. Original procedural scenes represent illustrative landscapes; no biometric, physiological or diagnostic interpretation is implied. Preview colors/motion should remain gentle. The eventual Three.js live and Blender offline implementations share semantic states but need not have identical pixels. Unsupported mobile graphics must have a static/prebuilt fallback without interrupting audio.
+The mandatory M1 foundation requires no visual model, Blender, Three.js, browser, mobile device, music, network provider or GPU. The deterministic registry evaluates state at absolute time. Original procedural scenes represent illustrative landscapes; no biometric, physiological or diagnostic interpretation is implied. Preview colors/motion should remain gentle. The optional native-resolution CPU matte shares the original CLI/ledger and the local Blender nature proof shares the source compiler and component state, using its own private verified frame checkpoint store. They remain explicitly separate renderer tiers, with the Blender proof using only the approved local CC0 cache and executable. The eventual Three.js live and broader Blender preparation component implementations should share semantic states but need not have identical pixels. Unsupported mobile graphics must have a static/prebuilt fallback without interrupting audio.
 
 Future AI experiments are optional, local, explicitly opted in, and use only separately verified models/assets with provenance and licenses. No automatic model, private voice or media downloads. Hosted CPU source verification does not require remote GPU inference. No protected recordings, audio derived from copyrighted music, copyrighted melodies, or unauthorized voice synthesis.
 
