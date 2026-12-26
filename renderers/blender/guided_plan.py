@@ -74,7 +74,7 @@ def frame_at(component, params, actions, duration_ms, index, reduced_motion):
     if type(reduced_motion) is not bool: raise ValueError("Explicit motion boolean required")
     t=Fraction(index*1000,FPS)
     if component=="canonical-ball":
-        choices=LessonChoices(healing=BallChoices(1,"visible",None,2.0),initial_appearance="visible")
+        choices=LessonChoices(healing=BallChoices(1,"transparent",None,2.0),initial_appearance="transparent")
         origin=0.; start=0
         for ev in actions:
             duration=ev["duration_ms"]
