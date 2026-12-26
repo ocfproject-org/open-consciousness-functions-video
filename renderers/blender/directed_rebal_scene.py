@@ -27,24 +27,31 @@ def build_directed_rebal(selection,choices,style='silhouette'):
     trans=nodes.new('ShaderNodeBsdfTransparent'); emission=nodes.new('ShaderNodeEmission')
     emission.inputs['Color'].default_value=(*color,1)
     emission.inputs['Strength'].default_value={'translucent':1.1,'soft-light':1.6,'neutral':.8}[spec.material]
-    mix=nodes.new('ShaderNodeMixShader'); mix.inputs[0].default_value=.22*spec.opacity
+    mix=nodes.new('ShaderNodeMixShader'); mix.inputs[0].default_value=.16*spec.opacity
     links.new(trans.outputs[0],mix.inputs[1]); links.new(emission.outputs[0],mix.inputs[2])
     output=nodes.new('ShaderNodeOutputMaterial'); links.new(mix.outputs[0],output.inputs['Surface'])
     marker=material('Slow selected circulation witness',color,spec.roughness,0,.65)
     marker.node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value=spec.opacity
     marker.surface_render_method='BLENDED'
     strands=[]; markers=[]
-    thickness=.009+.003*spec.texture_strength if spec.texture!='smooth' else .009
+    thickness=.006+.002*spec.texture_strength if spec.texture!='smooth' else .006
     for i in range(3):
         angle=math.tau*i/3
         obj=line_loop('Outside downward spiral',[xyz(.9*j/192,choices,angle) for j in range(193)],thickness,mat)
-        obj.data.splines[0].use_cyclic_u=False; strands.append(obj)
-        markers.append(ball('Slow crown-to-feet witness',xyz(0,choices,angle),(.042,)*3,marker))
+        obj.data.splines[0].use_cyclic_u=False
+        # Fade the fine geometric witness at the authored segment junctions,
+        # rather than inventing a different smooth path for the marker.
+        for j,point in enumerate(obj.data.splines[0].points):
+            p=.9*j/192
+            distance=min(abs(p-k) for k in (0,.15,.75,.9))
+            u=min(1,distance/.05); point.radius=.10+.90*u*u*(3-2*u)
+        strands.append(obj)
+        markers.append(ball('Slow crown-to-feet witness',xyz(0,choices,angle),(.038,)*3,marker))
     # One shared inside return, so no overlapping/cage-like duplicate lines.
     spine=line_loop('Single inner return',[xyz(.9+.1*j/24,choices) for j in range(25)],thickness,mat)
     spine.data.splines[0].use_cyclic_u=False; strands.append(spine)
     floor=bpy.data.objects.get('floor'); floor.location.z=PERSON_CENTER[2]-1.12*choices.radius_personal*1.15-.4
-    camera=studio['camera']; camera.location=(0,-9.2*choices.radius_personal,PERSON_CENTER[2]+.65*choices.radius_personal)
+    camera=studio['camera']; camera.location=(0,-9.2*choices.radius_personal,PERSON_CENTER[2]+3.0*choices.radius_personal)
     camera.rotation_euler=(Vector(PERSON_CENTER)-camera.location).to_track_quat('-Z','Y').to_euler(); camera.data.lens=39
     for obj in strands+markers:
         obj['ocf_object_id']=selection.object_id; obj['ocf_appearance_sha256']=selection.fingerprint
