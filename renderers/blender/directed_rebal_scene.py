@@ -51,7 +51,8 @@ def build_directed_rebal(selection,choices,style='silhouette'):
     spine=line_loop('Single inner return',[xyz(.9+.1*j/24,choices) for j in range(25)],thickness,mat)
     spine.data.splines[0].use_cyclic_u=False; strands.append(spine)
     floor=bpy.data.objects.get('floor'); floor.location.z=PERSON_CENTER[2]-1.12*choices.radius_personal*1.15-.4
-    camera=studio['camera']; camera.location=(0,-9.2*choices.radius_personal,PERSON_CENTER[2]+3.0*choices.radius_personal)
+    floor.scale.x=floor.scale.y=8.0
+    camera=studio['camera']; camera.location=(0,-9.2*choices.radius_personal,PERSON_CENTER[2]+3.4*choices.radius_personal)
     camera.rotation_euler=(Vector(PERSON_CENTER)-camera.location).to_track_quat('-Z','Y').to_euler(); camera.data.lens=39
     for obj in strands+markers:
         obj['ocf_object_id']=selection.object_id; obj['ocf_appearance_sha256']=selection.fingerprint
