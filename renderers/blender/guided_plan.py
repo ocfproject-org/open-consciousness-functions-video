@@ -80,7 +80,7 @@ def frame_at(component, params, actions, duration_ms, index, reduced_motion):
             duration=ev["duration_ms"]
             if t<start+duration:
                 pose=lesson_pose(ev["id"],(t-start)/duration,choices,reduced_motion=reduced_motion,visual_stage_duration_ms=duration,rotation_origin_turns=origin); break
-            origin=lesson_pose(ev["id"],1,choices,visual_stage_duration_ms=duration,rotation_origin_turns=origin)["rotation_phase_turns"]; start+=duration
+            origin=lesson_pose(ev["id"],1,choices,reduced_motion=reduced_motion,visual_stage_duration_ms=duration,rotation_origin_turns=origin)["rotation_phase_turns"]; start+=duration
     elif component=="custom-box":
         pose=evaluate("transmutation_box",{"style":"wood"},actions,t,reduced_motion=reduced_motion)
     else: pose=rebal_pose(t,rebal_choices(),reduced_motion=reduced_motion)
@@ -149,22 +149,55 @@ def png_record(path):
     return {"name":path.name,"sha256":digest(path),"bytes":path.stat().st_size}
 
 def validate_pose(frame,pose):
+    """Exact fixed compact-proof geometry; fail closed on missing pose vectors.
+
+    Historical reviewed proof source remains in ancestor commits. This guard
+    changes the new job source identity; never resume a historical job with it.
+    """
     s=frame["state"]; c=frame["component"]
     def near(a,b): return type(a) in (int,float) and math.isfinite(a) and abs(a-b)<3e-5
-    if pose.get("object_id")!=frame["object_id"] or pose.get("appearance_sha256")!=frame["appearance_sha256"]: raise ValueError("Native selection identity differs")
+    def vector(actual,expected):
+        return isinstance(actual,(list,tuple)) and len(actual)==len(expected) and all(near(a,b) for a,b in zip(actual,expected))
+    if not isinstance(pose,dict) or pose.get("object_id")!=frame["object_id"] or pose.get("appearance_sha256")!=frame["appearance_sha256"]:
+        raise ValueError("Native selection identity differs")
+    camera_specs={"canonical-ball":((3.1,-8.2,4.8),(0,0,1.30),39),
+                  "custom-box":((4.8,-7.8,6.2),(0,0,1.65),32),
+                  "directed-rebal":((0,-9.2,4.7),(0,0,1.30),39)}
+    if c not in camera_specs: raise ValueError("Unknown native proof component")
+    position,target,lens=camera_specs[c]
+    direction=tuple(b-a for a,b in zip(position,target)); length=math.sqrt(sum(x*x for x in direction))
+    camera=pose.get("camera")
+    if (not isinstance(camera,dict) or not vector(camera.get("position"),position)
+            or not vector(camera.get("direction"),tuple(x/length for x in direction)) or not near(camera.get("lens"),lens)):
+        raise ValueError("Native fixed proof camera differs")
     if c=="canonical-ball":
         r=s["radius_personal"]; t=min(1,max(0,(r-.08)/.92)); t=t*t*(3-2*t)
-        if not near(pose.get("shell_radius"),r*1.5) or not near(pose.get("shell_rotation_z"),math.tau*(s["rotation_phase_turns"]%1)) or pose.get("shell_visible")!=(r>.08) or not pose.get("seed_visible"): raise ValueError("Native sphere pose differs")
-        for a,b in zip(pose["shell_center"],(0,-.28+.28*t,1.56-.26*t)):
-            if not near(a,b): raise ValueError("Native sphere center differs")
+        color=s.get("color_rgb") or selection(c).spec.color_rgb
+        gain=t*min(1.3,max(.30,1/max(r,.77)))*(.37 if s["appearance"]=="transparent" else 1.0)
+        if (not near(pose.get("shell_radius"),r*1.5) or not near(pose.get("shell_rotation_z"),math.tau*(s["rotation_phase_turns"]%1))
+                or type(pose.get("shell_visible")) is not bool or pose["shell_visible"]!=(r>.08)
+                or pose.get("seed_visible") is not True or not vector(pose.get("shell_center"),(0,-.28+.28*t,1.56-.26*t))
+                or not vector(pose.get("heart_center"),(0,-.28,1.56)) or not near(pose.get("seed_radius"),min(1,r/.08)*(.108-.064*t))
+                or not vector(pose.get("shell_color"),(*color,1)) or not near(pose.get("shell_visibility_gain"),gain)):
+            raise ValueError("Native sphere pose differs")
     elif c=="custom-box":
-        if not near(pose.get("lid_rotation_x"),-1.70*s["lid_open"]) or pose.get("visible_items")!=s["items_placed"] or pose.get("moving_visible")!=(s["stage"]=="place" and s["phase"]=="active"): raise ValueError("Native box pose differs")
+        count=s["items_placed"]; progress=s["item_travel"]; i=min(count,11); width=3.30-2*.18; depth=2.16-2*.18
+        start=(-3.30*.78,-2.16*.25,2.12); target=(-width*.36+(i%4)*width*.24,depth*.30-(i//4)*depth*.28,.865)
+        moving=tuple(a+(b-a)*progress for a,b in zip(start,target)); moving=(*moving[:2],moving[2]+.85*math.sin(math.pi*progress))
+        if (not near(pose.get("lid_rotation_x"),-1.70*s["lid_open"]) or type(pose.get("visible_items")) is not int or pose["visible_items"]!=count
+                or type(pose.get("moving_visible")) is not bool or pose["moving_visible"]!=(s["stage"]=="place" and s["phase"]=="active")
+                or not vector(pose.get("moving_xyz"),moving) or not vector(pose.get("dimensions"),(3.30,2.16,.18,.20))
+                or pose.get("body_material")!="Selected original box surface"):
+            raise ValueError("Native box pose differs")
     else:
-        if pose.get("direction")!=s["direction"] or not near(pose.get("flow_phase"),s["flow_phase"]): raise ValueError("Native direction/phase differs")
-        for i,p in enumerate(pose["markers"]):
+        markers=pose.get("markers")
+        if (pose.get("direction")!=s["direction"] or not near(pose.get("flow_phase"),s["flow_phase"])
+                or not isinstance(markers,(list,tuple)) or len(markers)!=3):
+            raise ValueError("Native direction/phase or marker count differs")
+        for i,p in enumerate(markers):
             q=rebal_path_point((s["flow_phase"]+i/3)%1,rebal_choices()); a=math.tau*i/3
             expect=(1.2*(math.cos(a)*q["x"]+math.sin(a)*q["y"]),-1.2*(-math.sin(a)*q["x"]+math.cos(a)*q["y"]),1.30+1.12*q["z"])
-            if not all(near(x,y) for x,y in zip(p,expect)): raise ValueError("Native REBAL marker differs")
+            if not vector(p,expect): raise ValueError("Native REBAL marker differs")
 def frame_receipt(job,index,pose,record):
     frame=job["frames"][index]; validate_pose(frame,pose)
     if record.get("name")!=f"frame-{index:06d}.png": raise ValueError("Frame filename differs")
