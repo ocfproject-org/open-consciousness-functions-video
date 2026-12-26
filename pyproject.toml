@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools==84.0.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ocf-video"
+version = "0.1.0a1"
+description = "Offline-first visual meditation authoring and rendering foundation"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+dependencies = ["PyYAML==6.0.3", "jsonschema==4.26.0"]
+
+[project.optional-dependencies]
+test = ["pytest==9.1.1"]
+# Explicit optional high-detail CPU profile, tested only on Python 3.12+.
+cinematic = ["numpy==2.5.4; python_version >= '3.12'", "Pillow==13.0.0; python_version >= '3.12'"]
+
+[project.scripts]
+ocf-video = "ocf_video.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.setuptools.package-data]
+ocf_video = ["schemas/*.json"]

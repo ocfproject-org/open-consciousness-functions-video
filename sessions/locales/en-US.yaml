@@ -1,0 +1,9 @@
+schema_version: 1
+locale: en-US
+canonical_revision: 1
+translations:
+  title: A Gentle Forest Journey
+  forest_intro: Let your eyes rest on the quiet path ahead. Allow yourself to become comfortable as the trees slowly pass.
+  meadow_intro: The trees give way to an open meadow. Observe its softness and spaciousness.
+  meadow_rest: Rest here for a while. There is nothing you need to imagine or achieve. Breathe naturally.
+  return: Bring your attention gently back to your body and the room around you. Take a moment to settle before continuing your day.

@@ -1,0 +1,72 @@
+# Cinematic normal-motion visual proof. Fixture audio declaration is not rendered by this provider.
+schema_version: 1
+id: forest-meadow-cinematic-preview
+title_key: title
+duration_ms: 180000
+default_locale: en-US
+render:
+  width: 1920
+  height: 1080
+  fps: 24
+  seed: 90210
+audio:
+  provider: fixture
+  preset_ref: stereo-test-tone
+  sample_rate: 48000
+  channels: 2
+  narration_voice: none
+accessibility:
+  mode: eyes_open
+  reduced_motion: false
+  captions: optional
+  normal_breathing_override: true
+scenes:
+  - id: forest
+    start_ms: 0
+    duration_ms: 45000
+    background: original-forest
+    layers:
+      - id: walk
+        component: nature_journey
+        z_order: 0
+        quality_tier: mobile-low
+        fallback: original-forest-still
+        parameters: {camera_speed_mps: 0.22, path_id: forest-path}
+    narration:
+      - {id: n1, text_key: forest_intro, at_ms: 2000, slot_ms: 18000}
+    events:
+      - {id: e1, at_ms: 0, layer: walk, action: follow_path, duration_ms: 45000, parameters: {}}
+    transition: {type: fade, duration_ms: 1000}
+  - id: meadow
+    start_ms: 45000
+    duration_ms: 105000
+    background: original-meadow
+    layers:
+      - id: field
+        component: environment_rest
+        z_order: 0
+        quality_tier: mobile-low
+        fallback: original-meadow-still
+        parameters: {motion_scale: 0.15}
+    narration:
+      - {id: n2, text_key: meadow_intro, at_ms: 3000, slot_ms: 18000}
+      - {id: n3, text_key: meadow_rest, at_ms: 50000, slot_ms: 18000}
+    events:
+      - {id: e2, at_ms: 0, layer: field, action: settle, duration_ms: 105000, parameters: {}}
+    transition: {type: crossfade, duration_ms: 3000}
+  - id: return
+    start_ms: 150000
+    duration_ms: 30000
+    background: original-meadow
+    layers:
+      - id: ground
+        component: return_grounding
+        z_order: 0
+        quality_tier: mobile-low
+        fallback: original-meadow-still
+        parameters: {motion_scale: 0.0}
+    narration:
+      - {id: n4, text_key: return, at_ms: 3000, slot_ms: 20000}
+    events:
+      - {id: e3, at_ms: 0, layer: ground, action: settle, duration_ms: 30000, parameters: {}}
+    transition: {type: crossfade, duration_ms: 3000}
