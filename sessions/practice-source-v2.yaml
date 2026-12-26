@@ -1,0 +1,211 @@
+schema_version: 2
+id: practice-source-pilot
+title_key: title
+duration_ms: 80000
+default_locale: en-US
+render:
+  width: 1920
+  height: 1080
+  fps:
+    numerator: 24000
+    denominator: 1001
+  seed: 112
+  style: practice-state-v1
+audio:
+  provider: silent
+  preset_ref: none
+  sample_rate: 48000
+  channels: 2
+  narration_voice: none
+accessibility:
+  mode: eyes_open
+  reduced_motion: false
+  captions: optional
+  normal_breathing_override: true
+scenes:
+- id: scene-conversion
+  start_ms: 0
+  duration_ms: 20000
+  background: original-practice-stage
+  layers:
+  - id: layer-conversion
+    component: energy_conversion_box
+    parameters:
+      style: wood
+    z_order: 0
+    quality_tier: laptop-preview
+    fallback: original-box-still
+  narration:
+  - id: caption-conversion
+    text_key: conversion_description
+    at_ms: 0
+    slot_ms: 4000
+  events:
+  - id: conversion-open
+    at_ms: 0
+    layer: layer-conversion
+    action: open
+    duration_ms: 4000
+    parameters: {}
+  - id: conversion-place
+    at_ms: 4000
+    layer: layer-conversion
+    action: place
+    duration_ms: 8000
+    parameters: {}
+  - id: conversion-close
+    at_ms: 12000
+    layer: layer-conversion
+    action: close
+    duration_ms: 4000
+    parameters: {}
+  - id: conversion-settle
+    at_ms: 16000
+    layer: layer-conversion
+    action: settle
+    duration_ms: 4000
+    parameters: {}
+  transition:
+    type: none
+    duration_ms: 0
+- id: scene-transmutation
+  start_ms: 20000
+  duration_ms: 20000
+  background: original-practice-stage
+  layers:
+  - id: layer-transmutation
+    component: transmutation_box
+    parameters:
+      style: stone
+    z_order: 0
+    quality_tier: laptop-preview
+    fallback: original-box-still
+  narration:
+  - id: caption-transmutation
+    text_key: transmutation_description
+    at_ms: 0
+    slot_ms: 4000
+  events:
+  - id: transmutation-open
+    at_ms: 0
+    layer: layer-transmutation
+    action: open
+    duration_ms: 4000
+    parameters: {}
+  - id: transmutation-place
+    at_ms: 4000
+    layer: layer-transmutation
+    action: place
+    duration_ms: 8000
+    parameters: {}
+  - id: transmutation-close
+    at_ms: 12000
+    layer: layer-transmutation
+    action: close
+    duration_ms: 4000
+    parameters: {}
+  - id: transmutation-settle
+    at_ms: 16000
+    layer: layer-transmutation
+    action: settle
+    duration_ms: 4000
+    parameters: {}
+  transition:
+    type: none
+    duration_ms: 0
+- id: scene-ball
+  start_ms: 40000
+  duration_ms: 20000
+  background: original-practice-stage
+  layers:
+  - id: layer-ball
+    component: energy_ball
+    parameters:
+      style: abstract
+      flow_period_ms: 12000
+      minimum_scale: 0.2
+      maximum_scale: 1.1
+    z_order: 0
+    quality_tier: laptop-preview
+    fallback: original-energy-still
+  narration:
+  - id: caption-ball
+    text_key: ball_description
+    at_ms: 0
+    slot_ms: 4000
+  events:
+  - id: ball-expand
+    at_ms: 0
+    layer: layer-ball
+    action: expand
+    duration_ms: 4000
+    parameters: {}
+  - id: ball-hold
+    at_ms: 4000
+    layer: layer-ball
+    action: hold
+    duration_ms: 8000
+    parameters: {}
+  - id: ball-contract
+    at_ms: 12000
+    layer: layer-ball
+    action: contract
+    duration_ms: 4000
+    parameters: {}
+  - id: ball-settle
+    at_ms: 16000
+    layer: layer-ball
+    action: settle
+    duration_ms: 4000
+    parameters: {}
+  transition:
+    type: none
+    duration_ms: 0
+- id: scene-rebal
+  start_ms: 60000
+  duration_ms: 20000
+  background: original-practice-stage
+  layers:
+  - id: layer-rebal
+    component: rebal
+    parameters:
+      style: silhouette
+      flow_period_ms: 8000
+      minimum_scale: 0.2
+      maximum_scale: 1.1
+    z_order: 0
+    quality_tier: laptop-preview
+    fallback: original-energy-still
+  narration:
+  - id: caption-rebal
+    text_key: rebal_description
+    at_ms: 0
+    slot_ms: 4000
+  events:
+  - id: rebal-expand
+    at_ms: 0
+    layer: layer-rebal
+    action: expand
+    duration_ms: 4000
+    parameters: {}
+  - id: rebal-circulate
+    at_ms: 4000
+    layer: layer-rebal
+    action: circulate
+    duration_ms: 8000
+    parameters: {}
+  - id: rebal-contract
+    at_ms: 12000
+    layer: layer-rebal
+    action: contract
+    duration_ms: 4000
+    parameters: {}
+  - id: rebal-settle
+    at_ms: 16000
+    layer: layer-rebal
+    action: settle
+    duration_ms: 4000
+    parameters: {}
+  transition:
+    type: none
+    duration_ms: 0

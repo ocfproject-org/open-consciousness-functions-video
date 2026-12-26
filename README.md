@@ -61,3 +61,11 @@ dependencies or automatically downgrades a requested optional style.
 ## License and asset policy
 
 Source code is Apache-2.0 ([LICENSE](LICENSE)). This does not grant rights to third-party recordings, music, weights, fonts, textures or other assets. The baseline and optional CPU matte include only original procedural artwork and original text with generated synthetic routing tones. The separately invoked Blender nature proof combines original scene composition with explicitly verified, locally supplied CC0 scenery; its asset credits/hashes are tracked, but binary assets and preview media are not bundled. The renderer invokes the locally installed FFmpeg and, where explicitly selected, the local GPL Blender executable; it does not redistribute these binaries or codecs. Dependency, model and asset terms are reviewed separately before inclusion. No private voice, audio, filesystem paths or credentials belong in shared artifacts.
+
+### M2 practice-state authoring (source-only draft)
+
+The independent `ocf_video.practice_compiler` module validates and compiles
+original optional Box, Energy Ball and REBAL symbolic states. It does not
+render or play audio, and the normal M1 commands deliberately reject its v2
+input. See [M2 source admission](docs/M2_SOURCE_ADMISSION.md) for the explicit
+prototype interface, strict schema and outstanding renderer proof gates.

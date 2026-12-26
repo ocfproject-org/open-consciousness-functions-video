@@ -1,0 +1,9 @@
+schema_version: 1
+locale: en-US
+canonical_revision: 1
+translations:
+  title: Optional symbolic preparation visual states
+  conversion_description: Optional symbolic conversion box illustration.
+  transmutation_description: Optional symbolic transmutation box illustration.
+  ball_description: Optional symbolic expanding and contracting sphere.
+  rebal_description: Optional symbolic circulating field illustration.
